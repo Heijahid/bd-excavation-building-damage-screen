@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bangladesh Excavation Damage Screening — Neighbouring Buildings</title>
+<meta name="description" content="Screening-level tool for damage risk to buildings beside deep basement excavations in Bangladesh: settlement trough, dewatering consolidation, Burland damage category, Monte Carlo and mitigation ranking.">
+<style>
+  :root{
+    --bg:#fff8ec; --bg2:#f0fdf4; --card:#fffdf6; --ink:#22301c; --muted:#6b6a52;
+    --forest:#052e16; --pine:#166534; --leaf:#65a30d; --leaf-soft:#eef6df;
+    --terra:#b45309; --terra-deep:#9a3412; --terra-soft:#fdeeda;
+    --sand:#e8d5b5; --line:#e9dcbf; --shadow:0 12px 32px rgba(90,60,20,.10);
+    --bad:#b91c1c; --bad-soft:#fee2e2; --warn:#b45309; --warn-soft:#fef3c7;
+    --good:#4d7c0f; --good-soft:#ecfccb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Georgia,'Times New Roman',serif;color:var(--ink);
+    background:linear-gradient(155deg,var(--bg) 0%,#fdf3dc 45%,var(--bg2) 100%);
+    min-height:100vh;padding:28px 18px 52px}
+  .wrap{max-width:1140px;margin:0 auto}
+  header.hero{background:linear-gradient(130deg,#fff8ea,#fdeeda 55%,#e7f3d8);
+    border:1px solid var(--line);border-radius:26px;padding:32px 36px;box-shadow:var(--shadow)}
+  .eyebrow{font-family:system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;
+    font-size:12px;font-weight:700;color:var(--pine)}
+  h1{margin:8px 0 10px;font-size:clamp(28px,4.5vw,43px);line-height:1.12;color:var(--forest)}
+  .sub{font-size:17px;line-height:1.58;color:var(--muted);max-width:860px;margin:0}
+  .chips{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;font-family:system-ui,sans-serif}
+  .chip{background:var(--card);border:1px solid var(--sand);border-radius:999px;
+    padding:6px 13px;font-size:13px;color:var(--terra-deep);font-weight:600}
+  .grid{display:grid;grid-template-columns:350px 1fr;gap:20px;margin-top:20px}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;
+    padding:22px;box-shadow:var(--shadow);margin-top:20px}
+  .grid .card{margin-top:0}
+  .card h2{margin:0 0 6px;font-size:22px;color:var(--forest)}
+  .card p.note{margin:0 0 14px;color:var(--muted);font-size:14.5px;line-height:1.55}
+  label{display:block;font-family:system-ui,sans-serif;font-size:13px;font-weight:600;
+    color:var(--muted);margin:12px 0 5px}
+  input,select{width:100%;padding:10px 12px;border:1.5px solid var(--sand);border-radius:12px;
+    background:#fffaf0;font-size:15px;color:var(--ink);font-family:system-ui,sans-serif}
+  input:focus,select:focus{outline:2px solid var(--leaf);border-color:transparent}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+  .presets button{font-family:system-ui,sans-serif;font-size:13px;font-weight:700;cursor:pointer;
+    border:1.5px solid var(--pine);color:var(--pine);background:var(--leaf-soft);
+    border-radius:999px;padding:8px 14px}
+  .presets button:hover,.presets button.active{background:var(--pine);color:#f0fdf4}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .kpi{background:linear-gradient(150deg,#fffaf0,var(--terra-soft));border:1px solid var(--line);
+    border-radius:16px;padding:14px 16px}
+  .kpi.olive{background:linear-gradient(150deg,#fbfff2,var(--leaf-soft))}
+  .kpi .k{font-family:system-ui,sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--muted)}
+  .kpi .v{font-size:27px;font-weight:700;color:var(--forest);margin:4px 0 2px}
+  .kpi .d{font-size:13px;color:var(--muted);line-height:1.4}
+  .badge{display:inline-block;font-family:system-ui,sans-serif;font-size:12.5px;font-weight:700;
+    border-radius:999px;padding:4px 12px;margin-top:6px}
+  .badge.c0,.badge.c1{background:var(--good-soft);color:var(--good)}
+  .badge.c2{background:#fef9c3;color:#854d0e}
+  .badge.c3{background:var(--warn-soft);color:var(--warn)}
+  .badge.c4{background:#ffedd5;color:#c2410c}
+  .badge.c5{background:var(--bad-soft);color:var(--bad)}
+  canvas,svg.scene{width:100%;height:auto;display:block;background:#fffaf0;
+    border:1px solid var(--line);border-radius:16px}
+  table{width:100%;border-collapse:collapse;font-family:system-ui,sans-serif;font-size:14px}
+  th{text-align:left;color:var(--forest);border-bottom:2px solid var(--sand);padding:8px}
+  td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  td input{width:84px;padding:6px 8px;font-size:14px}
+  .sens-row{display:grid;grid-template-columns:170px 1fr 1fr;gap:12px;align-items:center;
+    padding:9px 0;border-bottom:1px solid var(--line);font-family:system-ui,sans-serif;font-size:13.5px}
+  .sens-row:last-child{border-bottom:none}
+  @media(max-width:700px){.sens-row{grid-template-columns:1fr}}
+  .bar-track{background:#f3e8cf;border-radius:8px;height:16px;position:relative;overflow:hidden}
+  .bar-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--leaf),var(--terra))}
+  .sens-lab{color:var(--muted);margin-top:3px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:880px){.two{grid-template-columns:1fr}}
+  .two .card{margin-top:20px}
+  footer{margin-top:24px;color:var(--muted);font-size:14px;line-height:1.6;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 22px}
+  code{font-family:ui-monospace,monospace;font-size:13px;background:var(--terra-soft);
+    padding:1px 6px;border-radius:6px;color:var(--terra-deep)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">Geotechnical screening · Dhaka deep basements</div>
+    <h1>Will the excavation next door crack this building?</h1>
+    <p class="sub">A screening tool for damage risk to existing buildings beside deep basement
+    excavations in Bangladesh — wall deflection and settlement trough (Peck / Clough &amp;
+    O'Rourke style), dewatering consolidation, Burland damage categories, Monte Carlo
+    uncertainty, and mitigation ranking per lakh taka. All sample data are synthetic and
+    every ratio is a stated assumption: a teaching aid, not a design method.</p>
+    <div class="chips">
+      <span class="chip">Settlement trough D = kH</span>
+      <span class="chip">Dewatering consolidation</span>
+      <span class="chip">Burland category 0–5</span>
+      <span class="chip">Seeded Monte Carlo</span>
+      <span class="chip">Mitigation per lakh taka</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Scenario</h2>
+      <p class="note">Pick a synthetic preset, then edit anything. Results update live;
+      the formulas mirror <code>excavation.py</code> exactly.</p>
+      <div class="presets" id="presets">
+        <button data-preset="dhaka" class="active">Dhaka soft clay, old masonry</button>
+        <button data-preset="stiff">Stiff diaphragm wall, piled tower</button>
+        <button data-preset="sand">Sand with heavy dewatering</button>
+      </div>
+      <div class="row2">
+        <div><label for="excavation_depth">Excavation depth H (m)</label>
+          <input id="excavation_depth" type="number" step="0.5" min="1"></div>
+        <div><label for="distance">Distance wall → building x (m)</label>
+          <input id="distance" type="number" step="0.5" min="0"></div>
+      </div>
+      <div class="row2">
+        <div><label for="building_length">Building length L (m)</label>
+          <input id="building_length" type="number" step="1" min="2"></div>
+        <div><label for="storeys">Storeys</label>
+          <input id="storeys" type="number" step="1" min="1"></div>
+      </div>
+      <label for="soil_type">Soil type</label>
+      <select id="soil_type">
+        <option value="soft_clay">Soft clay (trough to 3H)</option>
+        <option value="stiff_clay">Stiff clay (trough to 2H)</option>
+        <option value="sand">Sand (trough to 2H)</option>
+      </select>
+      <label for="support">Support system</label>
+      <select id="support">
+        <option value="sheet_pile">Sheet pile (flexible)</option>
+        <option value="soldier_pile">Soldier pile + lagging</option>
+        <option value="diaphragm_wall">Diaphragm wall (stiff)</option>
+        <option value="top_down">Top-down (slabs as struts)</option>
+      </select>
+      <label for="foundation">Neighbour's foundation</label>
+      <select id="foundation">
+        <option value="shallow_strip">Shallow strip footing</option>
+        <option value="raft">Raft</option>
+        <option value="pile">Piled (below moving zone)</option>
+      </select>
+      <div class="row2">
+        <div><label for="drawdown_wall">Drawdown at wall (m)</label>
+          <input id="drawdown_wall" type="number" step="0.25" min="0"></div>
+        <div><label for="layer_thickness">Compressible layer (m)</label>
+          <input id="layer_thickness" type="number" step="0.5" min="0.5"></div>
+      </div>
+      <div class="row2">
+        <div><label for="mv">m<sub>v</sub> (m²/MN)</label>
+          <input id="mv" type="number" step="0.05" min="0"></div>
+        <div><label for="condition_factor">Condition factor (0.5–2)</label>
+          <input id="condition_factor" type="number" step="0.05" min="0.5" max="2"></div>
+      </div>
+      <p class="note" style="margin-top:14px">Condition factor &gt; 1 = poor existing
+      condition / brittle finishes (more vulnerable); &lt; 1 = robust and well maintained.</p>
+    </section>
+
+    <section class="card">
+      <h2>Screening result</h2>
+      <p class="note" id="headline"></p>
+      <div class="kpis" id="kpis"></div>
+      <h2 style="margin-top:22px">Cross-section</h2>
+      <p class="note">Excavation, retaining wall with struts, neighbouring building,
+      exaggerated ground-settlement trough and drawn-down water table (schematic).</p>
+      <div id="scene"></div>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="card">
+      <h2>Settlement profile behind the wall</h2>
+      <p class="note">Total ground settlement = wall-movement trough + dewatering
+      consolidation. Shaded span = building footprint.</p>
+      <canvas id="troughChart" width="760" height="340"></canvas>
+    </section>
+    <section class="card">
+      <h2>Monte Carlo damage categories</h2>
+      <p class="note" id="mcNote"></p>
+      <canvas id="mcChart" width="760" height="340"></canvas>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Mitigation ranking</h2>
+    <p class="note">Each measure is a stated reduction factor on wall deflection,
+    drawdown or transmitted settlement. Costs are <b>indicative/synthetic</b> lakh taka
+    per neighbouring-building frontage — edit them and the ranking re-sorts by drop in
+    P(moderate or worse) per lakh.</p>
+    <div style="overflow-x:auto"><table id="mitTable"></table></div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <h2>One-at-a-time sensitivity</h2>
+      <p class="note">Angular distortion β when one input moves each way. Note: a deeper
+      excavation also widens the trough (D = kH), so absolute settlement rises with H
+      while the differential across a fixed building need not.</p>
+      <div id="sensitivity"></div>
+    </section>
+    <section class="card">
+      <h2>Synthetic portfolio of neighbours</h2>
+      <p class="note">Twelve invented neighbouring buildings (same as
+      <code>sample_buildings_synthetic.csv</code>), ranked by
+      P(moderate+) × occupants × vulnerability — who gets monitored or protected first.</p>
+      <div style="overflow-x:auto"><table id="portfolioTable"></table></div>
+    </section>
+  </div>
+
+  <footer>
+    <b>Honesty box.</b> Wall-deflection ratios, the 0.75 settlement factor, trough shape,
+    foundation transmission factors, Monte Carlo spreads and all costs are stated
+    screening assumptions (see the README table), not measurements. Dewatering settlement
+    assumes full consolidation of the whole compressible layer — a long-term upper bound.
+    This demo screens and teaches; real decisions need site investigation, numerical
+    modelling, condition surveys, monitoring and a qualified engineer.
+  </footer>
+</div>
+
+<script>
+/*CORE START -- pure model, mirrors excavation.py exactly (no DOM)*/
+const GAMMA_W = 9.81;
+const SOIL_K = {soft_clay:3.0, stiff_clay:2.0, sand:2.0};
+const SOIL_RATIO_MULTIPLIER = {soft_clay:1.6, stiff_clay:1.0, sand:0.8};
+const SUPPORT_BASE_RATIO = {sheet_pile:0.0060, soldier_pile:0.0040,
+  diaphragm_wall:0.0020, top_down:0.0012};
+const SUPPORT_LABELS = {sheet_pile:"Sheet pile (flexible)",
+  soldier_pile:"Soldier pile + lagging", diaphragm_wall:"Diaphragm wall (stiff)",
+  top_down:"Top-down (slabs as struts)"};
+const FOUNDATION_TRANSMISSION = {shallow_strip:1.00, raft:0.85, pile:0.35};
+const CATEGORY_NAMES = ["Negligible","Very slight","Slight","Moderate","Severe","Very severe"];
+const BETA_BOUNDARIES = [1/1000, 1/500, 1/300, 1/150, 1/75];
+const STRAIN_BOUNDARIES = [0.00025, 0.0005, 0.00075, 0.0015, 0.0030];
+const MC_SIGMA = {ratio:0.45, k:0.25, mv:0.50, drawdown:0.35};
+const MITIGATIONS = {
+  stiffer_wall:{label:"Stiffer wall system (e.g. diaphragm wall)",dh:0.45,dd:1.00,tr:1.00,cost:85},
+  extra_strut:{label:"Additional strut level / smaller unsupported span",dh:0.65,dd:1.00,tr:1.00,cost:35},
+  recharge_wells:{label:"Recharge wells outside the wall",dh:1.00,dd:0.35,tr:1.00,cost:28},
+  deeper_cutoff:{label:"Deeper cut-off wall toe",dh:0.80,dd:0.55,tr:1.00,cost:60},
+  underpinning:{label:"Underpinning / micropiles to neighbour",dh:1.00,dd:1.00,tr:0.40,cost:95},
+  staged_berm:{label:"Staged excavation with berm",dh:0.75,dd:0.85,tr:1.00,cost:22}
+};
+
+function troughShape(t){
+  if(t<=0) return 1.0;
+  if(t>=1) return 0.0;
+  return Math.pow(1-t,2)*(1+t);
+}
+function categoryFromBoundaries(value,boundaries){
+  let cat=0;
+  for(const b of boundaries) if(value>b) cat+=1;
+  return cat;
+}
+function assess(p,m){
+  m = Object.assign({ratio_mult:1,k_mult:1,mv_mult:1,drawdown_mult:1,
+                     dh_factor:1,dd_factor:1,tr_factor:1}, m||{});
+  const H=p.excavation_depth, x=p.distance, L=p.building_length;
+  const ratio=SUPPORT_BASE_RATIO[p.support]*SOIL_RATIO_MULTIPLIER[p.soil_type];
+  const deltaH=ratio*m.ratio_mult*m.dh_factor*H;
+  const sMax=0.75*deltaH;
+  const influence=SOIL_K[p.soil_type]*m.k_mult*H;
+  const lengthScale=3.0*H;
+  const transmission=FOUNDATION_TRANSMISSION[p.foundation]*m.tr_factor;
+  function ground(xpos){
+    const trough=sMax*troughShape(xpos/influence);
+    const dd=p.drawdown_wall*m.drawdown_mult*m.dd_factor*Math.exp(-xpos/lengthScale);
+    const dewater=(p.mv*m.mv_mult)*(GAMMA_W*dd/1000.0)*p.layer_thickness;
+    return {trough:trough,dewater:dewater};
+  }
+  const gn=ground(x), gf=ground(x+L);
+  const sNear=transmission*(gn.trough+gn.dewater);
+  const sFar=transmission*(gf.trough+gf.dewater);
+  const differential=Math.abs(sNear-sFar);
+  const beta=differential/L;
+  const epsilon=transmission*0.6*Math.abs(gn.trough-gf.trough)/L;
+  const cf=p.condition_factor;
+  const catBeta=categoryFromBoundaries(beta*cf,BETA_BOUNDARIES);
+  const catStrain=categoryFromBoundaries(epsilon*cf,STRAIN_BOUNDARIES);
+  const category=Math.max(catBeta,catStrain);
+  return {
+    wall_deflection_ratio:ratio, delta_h_max_mm:deltaH*1000, s_max_mm:sMax*1000,
+    influence_distance_m:influence, drawdown_length_scale_m:lengthScale,
+    transmission_factor:transmission,
+    trough_near_mm:gn.trough*1000, trough_far_mm:gf.trough*1000,
+    dewatering_near_mm:gn.dewater*1000, dewatering_far_mm:gf.dewater*1000,
+    s_near_mm:sNear*1000, s_far_mm:sFar*1000,
+    differential_mm:differential*1000, beta:beta,
+    beta_reciprocal:beta>0?1/beta:Infinity,
+    epsilon_h:epsilon, epsilon_h_percent:epsilon*100,
+    top_offset_mm:beta*3.0*p.storeys*1000,
+    category:category, category_name:CATEGORY_NAMES[category],
+    category_from_beta:catBeta, category_from_strain:catStrain
+  };
+}
+function groundSettlementAt(p,xpos){
+  const a=assess(p);
+  const trough=(a.s_max_mm/1000)*troughShape(xpos/a.influence_distance_m);
+  const dd=p.drawdown_wall*Math.exp(-xpos/a.drawdown_length_scale_m);
+  const dewater=p.mv*(GAMMA_W*dd/1000.0)*p.layer_thickness;
+  return {trough_mm:trough*1000,dewater_mm:dewater*1000,
+          total_mm:(trough+dewater)*1000};
+}
+function mulberry32(seed){
+  let a=seed>>>0;
+  return function(){
+    a|=0; a=(a+0x6D2B79F5)|0;
+    let t=Math.imul(a^(a>>>15),1|a);
+    t=(t+Math.imul(t^(t>>>7),61|t))^t;
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+function makeNormal(rng){
+  let spare=null;
+  return function(){
+    if(spare!==null){const v=spare;spare=null;return v;}
+    let u=0,v=0,s=0;
+    do{u=rng()*2-1;v=rng()*2-1;s=u*u+v*v;}while(s>=1||s===0);
+    const mul=Math.sqrt(-2*Math.log(s)/s);
+    spare=v*mul;
+    return u*mul;
+  };
+}
+function percentile(sorted,pct){
+  if(sorted.length===1) return sorted[0];
+  const rank=(pct/100)*(sorted.length-1);
+  const lo=Math.floor(rank), hi=Math.min(lo+1,sorted.length-1);
+  return sorted[lo]*(1-(rank-lo))+sorted[hi]*(rank-lo);
+}
+function monteCarlo(p,n,seed,extra){
+  const rng=mulberry32(seed), normal=makeNormal(rng);
+  const betas=[], histogram=[0,0,0,0,0,0];
+  let nGe2=0,nGe3=0;
+  for(let i=0;i<n;i++){
+    const m=Object.assign({},extra||{},{
+      ratio_mult:Math.exp(normal()*MC_SIGMA.ratio),
+      k_mult:Math.exp(normal()*MC_SIGMA.k),
+      mv_mult:Math.exp(normal()*MC_SIGMA.mv),
+      drawdown_mult:Math.exp(normal()*MC_SIGMA.drawdown)});
+    const r=assess(p,m);
+    betas.push(r.beta); histogram[r.category]+=1;
+    if(r.category>=2)nGe2+=1;
+    if(r.category>=3)nGe3+=1;
+  }
+  betas.sort((a,b)=>a-b);
+  return {n:n,seed:seed,p_category_ge2:nGe2/n,p_category_ge3:nGe3/n,
+    beta_p5:percentile(betas,5),beta_p50:percentile(betas,50),
+    beta_p95:percentile(betas,95),category_histogram:histogram};
+}
+const SUPPORT_ORDER=["sheet_pile","soldier_pile","diaphragm_wall","top_down"];
+function sensitivity(p){
+  const out=[];
+  function add(parameter,lowLabel,lowP,highLabel,highP){
+    const lo=assess(lowP),hi=assess(highP);
+    out.push({parameter:parameter,low_label:lowLabel,low_beta:lo.beta,
+      low_category:lo.category,low_s_near_mm:lo.s_near_mm,
+      high_label:highLabel,high_beta:hi.beta,high_category:hi.category,
+      high_s_near_mm:hi.s_near_mm});
+  }
+  const H=p.excavation_depth,x=p.distance;
+  add("Excavation depth H","H x 0.75 ("+(0.75*H).toFixed(1)+" m)",
+      Object.assign({},p,{excavation_depth:0.75*H}),
+      "H x 1.25 ("+(1.25*H).toFixed(1)+" m)",
+      Object.assign({},p,{excavation_depth:1.25*H}));
+  add("Distance x","x = "+Math.max(0,x-3).toFixed(1)+" m",
+      Object.assign({},p,{distance:Math.max(0,x-3)}),
+      "x = "+(x+5).toFixed(1)+" m",Object.assign({},p,{distance:x+5}));
+  const idx=SUPPORT_ORDER.indexOf(p.support);
+  const flex=SUPPORT_ORDER[Math.max(0,idx-1)];
+  const stiff=SUPPORT_ORDER[Math.min(SUPPORT_ORDER.length-1,idx+1)];
+  add("Support stiffness",SUPPORT_LABELS[flex],Object.assign({},p,{support:flex}),
+      SUPPORT_LABELS[stiff],Object.assign({},p,{support:stiff}));
+  add("Drawdown at wall",(0.5*p.drawdown_wall).toFixed(1)+" m",
+      Object.assign({},p,{drawdown_wall:0.5*p.drawdown_wall}),
+      (1.5*p.drawdown_wall).toFixed(1)+" m",
+      Object.assign({},p,{drawdown_wall:1.5*p.drawdown_wall}));
+  add("mv (compressibility)",(0.5*p.mv).toFixed(2)+" m2/MN",
+      Object.assign({},p,{mv:0.5*p.mv}),
+      (1.5*p.mv).toFixed(2)+" m2/MN",Object.assign({},p,{mv:1.5*p.mv}));
+  return out;
+}
+/*CORE END*/
+
+const PRESETS={
+  dhaka:{excavation_depth:9,distance:3,building_length:12,storeys:4,
+    soil_type:"soft_clay",support:"soldier_pile",foundation:"shallow_strip",
+    drawdown_wall:2,layer_thickness:6,mv:0.5,condition_factor:1.15},
+  stiff:{excavation_depth:12,distance:6,building_length:18,storeys:14,
+    soil_type:"soft_clay",support:"diaphragm_wall",foundation:"pile",
+    drawdown_wall:2.5,layer_thickness:7,mv:0.55,condition_factor:0.9},
+  sand:{excavation_depth:7,distance:4,building_length:11,storeys:5,
+    soil_type:"sand",support:"soldier_pile",foundation:"shallow_strip",
+    drawdown_wall:4,layer_thickness:5,mv:0.08,condition_factor:1.05}
+};
+/* Synthetic portfolio -- mirrors sample_buildings_synthetic.csv */
+const PORTFOLIO=[
+ ["SYN-B01",9,3,12,4,"shallow_strip","soft_clay","soldier_pile",2,6,0.50,1.15,48,1.3],
+ ["SYN-B02",12,6,18,14,"pile","soft_clay","diaphragm_wall",2.5,7,0.55,0.90,220,0.8],
+ ["SYN-B03",6,1.5,9,3,"shallow_strip","soft_clay","sheet_pile",1.5,5,0.60,1.25,18,1.4],
+ ["SYN-B04",8,5,15,6,"raft","stiff_clay","diaphragm_wall",1,4,0.18,1.00,90,1.0],
+ ["SYN-B05",7,4,11,5,"shallow_strip","sand","soldier_pile",4,5,0.08,1.05,60,1.1],
+ ["SYN-B06",9,30,12,4,"shallow_strip","soft_clay","soldier_pile",2,6,0.50,1.10,40,1.0],
+ ["SYN-B07",10.5,4.5,20,4,"raft","soft_clay","top_down",2,6.5,0.50,1.00,650,1.2],
+ ["SYN-B08",7.5,2,8,2,"shallow_strip","soft_clay","sheet_pile",2.5,6,0.70,1.40,12,1.5],
+ ["SYN-B09",9,8,14,8,"raft","stiff_clay","soldier_pile",1.5,4.5,0.20,0.95,130,0.9],
+ ["SYN-B10",11,5,16,10,"pile","soft_clay","soldier_pile",4.5,8,0.60,1.00,180,1.0],
+ ["SYN-B11",5,6,10,1,"shallow_strip","sand","sheet_pile",0.5,3,0.06,1.10,8,0.9],
+ ["SYN-B12",12,7,22,6,"raft","soft_clay","diaphragm_wall",3,7,0.55,1.05,400,1.3]
+].map(r=>({building_id:r[0],excavation_depth:r[1],distance:r[2],building_length:r[3],
+  storeys:r[4],foundation:r[5],soil_type:r[6],support:r[7],drawdown_wall:r[8],
+  layer_thickness:r[9],mv:r[10],condition_factor:r[11],occupants:r[12],vulnerability:r[13]}));
+
+const FIELDS=["excavation_depth","distance","building_length","storeys","soil_type",
+  "support","foundation","drawdown_wall","layer_thickness","mv","condition_factor"];
+const NUMERIC=new Set(["excavation_depth","distance","building_length","storeys",
+  "drawdown_wall","layer_thickness","mv","condition_factor"]);
+let mitCosts={}; for(const k in MITIGATIONS) mitCosts[k]=MITIGATIONS[k].cost;
+
+function readInputs(){
+  const p={};
+  for(const f of FIELDS){
+    const el=document.getElementById(f);
+    p[f]=NUMERIC.has(f)?parseFloat(el.value):el.value;
+  }
+  return p;
+}
+function setInputs(p){
+  for(const f of FIELDS) document.getElementById(f).value=p[f];
+}
+function fmtBeta(beta){return beta>0?"1/"+Math.round(1/beta):"0";}
+function pct(v){return (v*100).toFixed(1)+"%";}
+
+function renderKpis(p,a,mc){
+  document.getElementById("headline").innerHTML=
+    "Wall deflection ratio δ<sub>h</sub>/H = "+a.wall_deflection_ratio.toFixed(4)+
+    " → δ<sub>h,max</sub> = "+a.delta_h_max_mm.toFixed(0)+" mm; trough reaches zero at D = "+
+    a.influence_distance_m.toFixed(0)+" m. Category from β: "+a.category_from_beta+
+    ", from tensile strain: "+a.category_from_strain+" (worse governs).";
+  const tiles=[
+    ["Max ground settlement",a.s_max_mm.toFixed(0)+" mm","0.75 × δh,max (assumed)",""],
+    ["Near / far edge",a.s_near_mm.toFixed(0)+" / "+a.s_far_mm.toFixed(0)+" mm",
+      "trough "+a.trough_near_mm.toFixed(0)+"/"+a.trough_far_mm.toFixed(0)+
+      " + dewatering "+a.dewatering_near_mm.toFixed(0)+"/"+a.dewatering_far_mm.toFixed(0)+" mm","olive"],
+    ["Angular distortion β",fmtBeta(a.beta),
+      "differential "+a.differential_mm.toFixed(0)+" mm over "+p.building_length+" m",""],
+    ["Tensile strain εh",a.epsilon_h_percent.toFixed(3)+"%",
+      "top offset ≈ "+a.top_offset_mm.toFixed(0)+" mm","olive"],
+    ["Damage category",a.category+" — "+a.category_name,
+      '<span class="badge c'+a.category+'">Burland category '+a.category+"</span>",""],
+    ["P(moderate or worse)",pct(mc.p_category_ge3),
+      "P(slight+) "+pct(mc.p_category_ge2)+" · MC n="+mc.n,"olive"]
+  ];
+  document.getElementById("kpis").innerHTML=tiles.map(t=>
+    '<div class="kpi '+t[3]+'"><div class="k">'+t[0]+'</div><div class="v">'+t[1]+
+    '</div><div class="d">'+t[2]+"</div></div>").join("");
+}
+
+function renderScene(p,a){
+  const W=760,Ht=370,groundY=118,wallX=268;
+  const totalM=Math.max(a.influence_distance_m,p.distance+p.building_length)+6;
+  const sx=(W-wallX-24)/totalM;                 // px per metre, horizontal
+  const sy=Math.min(17,205/Math.max(p.excavation_depth,4)); // px per metre, vertical
+  const excBottom=groundY+p.excavation_depth*sy;
+  const bx=wallX+p.distance*sx, bw=p.building_length*sx;
+  const bh=Math.min(105,14+p.storeys*7);
+  const tilt=Math.min(2.2,a.beta*900);          // exaggerated, degrees
+  const sScale=30/Math.max(1,groundSettlementAt(p,0).total_mm);
+  let trough="M "+wallX+" "+groundY;
+  for(let i=0;i<=60;i++){
+    const xm=totalM*i/60;
+    trough+=" L "+(wallX+xm*sx).toFixed(1)+" "+
+      (groundY+groundSettlementAt(p,xm).total_mm*sScale).toFixed(1);
+  }
+  let wt="M "+wallX+" "+(groundY+(1.5+p.drawdown_wall)*sy);
+  for(let i=0;i<=40;i++){
+    const xm=totalM*i/40;
+    const dd=p.drawdown_wall*Math.exp(-xm/a.drawdown_length_scale_m);
+    wt+=" L "+(wallX+xm*sx).toFixed(1)+" "+(groundY+(1.5+dd)*sy).toFixed(1);
+  }
+  let struts="";
+  const nStrut=Math.max(1,Math.round(p.excavation_depth/3));
+  for(let i=1;i<=nStrut;i++){
+    const y=groundY+p.excavation_depth*sy*i/(nStrut+0.4);
+    struts+='<line x1="86" y1="'+y+'" x2="'+wallX+'" y2="'+y+
+      '" stroke="#9a3412" stroke-width="5" stroke-linecap="round"/>';
+  }
+  let windows="";
+  const cols=Math.max(2,Math.round(bw/26)), rows=Math.max(1,Math.min(8,p.storeys));
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    windows+='<rect x="'+(bx+7+c*(bw-14)/cols)+'" y="'+(groundY-bh+8+r*(bh-16)/rows)+
+      '" width="'+Math.max(6,(bw-14)/cols-7)+'" height="'+Math.max(6,(bh-16)/rows-6)+
+      '" rx="2" fill="#fdeeda" stroke="#e8d5b5"/>';
+  }
+  const bulge=Math.min(14,a.delta_h_max_mm/6);
+  document.getElementById("scene").innerHTML=
+  '<svg class="scene" viewBox="0 0 '+W+" "+Ht+'" role="img" aria-label="Excavation cross-section">'+
+  '<rect x="0" y="'+groundY+'" width="'+W+'" height="'+(Ht-groundY)+'" fill="#f3e2c2"/>'+
+  '<rect x="0" y="'+(groundY+70)+'" width="'+W+'" height="46" fill="#e9d3ac"/>'+
+  '<rect x="0" y="'+(groundY+150)+'" width="'+W+'" height="'+(Ht-groundY-150)+'" fill="#dcc493"/>'+
+  '<rect x="70" y="'+groundY+'" width="'+(wallX-70)+'" height="'+(excBottom-groundY)+'" fill="#fff8ec"/>'+
+  '<rect x="70" y="'+(excBottom-8)+'" width="'+(wallX-70)+'" height="8" fill="#e8d5b5"/>'+
+  struts+
+  '<path d="M '+wallX+" "+(groundY-6)+" Q "+(wallX-bulge)+" "+
+    ((groundY+excBottom)/2)+" "+wallX+" "+(excBottom+26)+
+    '" fill="none" stroke="#166534" stroke-width="7" stroke-linecap="round"/>'+
+  '<line x1="0" y1="'+groundY+'" x2="'+W+'" y2="'+groundY+'" stroke="#b45309" stroke-width="2.5"/>'+
+  '<path d="'+wt+'" fill="none" stroke="#65a30d" stroke-width="2.5" stroke-dasharray="7 5"/>'+
+  '<path d="'+trough+'" fill="none" stroke="#9a3412" stroke-width="3.5"/>'+
+  '<g transform="rotate('+tilt+" "+bx+" "+groundY+')">'+
+    '<rect x="'+bx+'" y="'+(groundY-bh)+'" width="'+bw+'" height="'+bh+
+    '" rx="4" fill="#fffdf6" stroke="#9a3412" stroke-width="2.5"/>'+windows+
+    '<rect x="'+(bx-3)+'" y="'+groundY+'" width="'+(bw+6)+'" height="9" fill="#b45309"/></g>'+
+  '<text x="84" y="'+(groundY-12)+'" font-family="system-ui" font-size="14" font-weight="700" fill="#9a3412">Excavation H = '+p.excavation_depth+' m</text>'+
+  '<text x="'+(wallX-58)+'" y="'+(excBottom+48)+'" font-family="system-ui" font-size="13" fill="#166534">retaining wall</text>'+
+  '<text x="'+Math.min(bx,W-170)+'" y="'+(groundY-bh-12)+'" font-family="system-ui" font-size="14" font-weight="700" fill="#052e16">Neighbour ('+p.storeys+' storeys, x = '+p.distance+' m)</text>'+
+  '<text x="'+(wallX+16)+'" y="'+(groundY+52)+'" font-family="system-ui" font-size="13" fill="#9a3412">settlement trough (exaggerated)</text>'+
+  '<text x="'+(W-218)+'" y="'+(groundY+30)+'" font-family="system-ui" font-size="13" fill="#4d7c0f">drawn-down water table</text>'+
+  '<text x="'+(wallX+a.influence_distance_m*sx-64)+'" y="'+(groundY-10)+'" font-family="system-ui" font-size="13" fill="#6b6a52">D = '+a.influence_distance_m.toFixed(0)+' m</text>'+
+  "</svg>";
+}
+
+function axes(ctx,W,Ht,pad){
+  ctx.strokeStyle="#e8d5b5";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(pad,14);ctx.lineTo(pad,Ht-pad);
+  ctx.lineTo(W-14,Ht-pad);ctx.stroke();
+}
+function renderTrough(p,a){
+  const cv=document.getElementById("troughChart"),ctx=cv.getContext("2d");
+  const W=cv.width,Ht=cv.height,pad=56;
+  ctx.clearRect(0,0,W,Ht);
+  const xMax=Math.max(a.influence_distance_m*1.12,p.distance+p.building_length+3);
+  const yMax=Math.max(10,groundSettlementAt(p,0).total_mm*1.15);
+  const X=v=>pad+(W-pad-18)*v/xMax, Y=v=>26+(Ht-pad-40)*v/yMax;
+  ctx.fillStyle="#eef6df";
+  ctx.fillRect(X(p.distance),20,X(p.distance+p.building_length)-X(p.distance),Ht-pad-20);
+  axes(ctx,W,Ht,pad);
+  function curve(key,color,dash){
+    ctx.strokeStyle=color;ctx.lineWidth=3;ctx.setLineDash(dash||[]);
+    ctx.beginPath();
+    for(let i=0;i<=90;i++){
+      const xm=xMax*i/90, y=groundSettlementAt(p,xm)[key];
+      i===0?ctx.moveTo(X(xm),Y(y)):ctx.lineTo(X(xm),Y(y));
+    }
+    ctx.stroke();ctx.setLineDash([]);
+  }
+  curve("trough_mm","#65a30d",[7,5]);
+  curve("dewater_mm","#b45309",[3,4]);
+  curve("total_mm","#9a3412");
+  ctx.fillStyle="#22301c";ctx.font="14px system-ui";
+  ctx.fillText("settlement (mm)",pad-46,24);
+  ctx.fillText("distance behind wall (m) →  D = "+a.influence_distance_m.toFixed(0)+" m",pad,Ht-14);
+  ctx.fillStyle="#9a3412";ctx.fillText("— total",W-210,32);
+  ctx.fillStyle="#65a30d";ctx.fillText("- - trough",W-210,54);
+  ctx.fillStyle="#b45309";ctx.fillText("··· dewatering",W-210,76);
+  ctx.fillStyle="#4d7c0f";
+  ctx.fillText("building",X(p.distance)+4,40);
+  ctx.fillStyle="#6b6a52";
+  ctx.fillText(yMax.toFixed(0),18,Y(yMax)+5);
+  ctx.fillText(xMax.toFixed(0),W-44,Ht-pad+20);
+}
+function renderMc(mc){
+  document.getElementById("mcNote").innerHTML=
+    "Seeded Monte Carlo (n="+mc.n+", lognormal multipliers on wall ratio, trough width, "+
+    "m<sub>v</sub> and drawdown): P(slight+) = <b>"+pct(mc.p_category_ge2)+
+    "</b>, P(moderate+) = <b>"+pct(mc.p_category_ge3)+"</b>; β percentiles 5/50/95 = "+
+    fmtBeta(mc.beta_p5)+" / "+fmtBeta(mc.beta_p50)+" / "+fmtBeta(mc.beta_p95)+".";
+  const cv=document.getElementById("mcChart"),ctx=cv.getContext("2d");
+  const W=cv.width,Ht=cv.height,pad=56;
+  ctx.clearRect(0,0,W,Ht);axes(ctx,W,Ht,pad);
+  const colors=["#65a30d","#a3c14a","#d9a441","#e07b2a","#c2410c","#b91c1c"];
+  const maxV=Math.max.apply(null,mc.category_histogram.concat([1]));
+  const bw=(W-pad-40)/6;
+  mc.category_histogram.forEach((v,i)=>{
+    const h=(Ht-pad-46)*v/maxV;
+    ctx.fillStyle=colors[i];
+    ctx.fillRect(pad+14+i*bw,Ht-pad-h,bw-22,h);
+    ctx.fillStyle="#22301c";ctx.font="bold 15px system-ui";ctx.textAlign="center";
+    ctx.fillText(pct(v/mc.n),pad+14+i*bw+(bw-22)/2,Ht-pad-h-8);
+    ctx.font="13px system-ui";
+    ctx.fillText(i+" "+CATEGORY_NAMES[i],pad+14+i*bw+(bw-22)/2,Ht-pad+20);
+    ctx.textAlign="left";
+  });
+  ctx.fillStyle="#6b6a52";ctx.font="14px system-ui";
+  ctx.fillText("share of Monte Carlo samples by damage category",pad,24);
+}
+function renderMitigations(p){
+  const base=monteCarlo(p,1500,42);
+  const rows=Object.keys(MITIGATIONS).map(k=>{
+    const s=MITIGATIONS[k];
+    const mc=monteCarlo(p,1500,42,{dh_factor:s.dh,dd_factor:s.dd,tr_factor:s.tr});
+    const drop=base.p_category_ge3-mc.p_category_ge3;
+    const cost=Math.max(0.1,mitCosts[k]||s.cost);
+    return {key:k,label:s.label,p:mc.p_category_ge3,drop:drop,cost:cost,
+            per:drop/cost};
+  }).sort((a,b)=>b.per-a.per);
+  let html="<tr><th>#</th><th>Measure</th><th>P(moderate+)</th><th>Drop</th>"+
+    "<th>Cost (lakh, editable)</th><th>Drop per lakh</th></tr>";
+  rows.forEach((r,i)=>{
+    html+="<tr><td>"+(i+1)+"</td><td>"+r.label+"</td><td>"+pct(r.p)+"</td><td>"+
+      pct(r.drop)+'</td><td><input type="number" min="1" step="1" value="'+r.cost+
+      '" data-mit="'+r.key+'"></td><td>'+r.per.toFixed(4)+"</td></tr>";
+  });
+  document.getElementById("mitTable").innerHTML=html;
+  document.querySelectorAll("[data-mit]").forEach(inp=>{
+    inp.addEventListener("change",()=>{
+      mitCosts[inp.dataset.mit]=parseFloat(inp.value)||MITIGATIONS[inp.dataset.mit].cost;
+      renderMitigations(readInputs());
+    });
+  });
+}
+function renderSensitivity(p){
+  const rows=sensitivity(p);
+  const maxBeta=Math.max.apply(null,rows.flatMap(r=>[r.low_beta,r.high_beta]).concat([1e-9]));
+  document.getElementById("sensitivity").innerHTML=rows.map(r=>{
+    function cell(label,beta,cat){
+      return '<div><div class="bar-track"><div class="bar-fill" style="width:'+
+        Math.max(2,100*beta/maxBeta)+'%"></div></div><div class="sens-lab">'+label+
+        " → β "+fmtBeta(beta)+", cat "+cat+"</div></div>";
+    }
+    return '<div class="sens-row"><b>'+r.parameter+"</b>"+
+      cell(r.low_label,r.low_beta,r.low_category)+
+      cell(r.high_label,r.high_beta,r.high_category)+"</div>";
+  }).join("");
+}
+function renderPortfolio(){
+  const rows=PORTFOLIO.map((b,i)=>{
+    const mc=monteCarlo(b,800,7+i);
+    const a=assess(b);
+    return {id:b.building_id,p:mc.p_category_ge3,occ:b.occupants,
+      score:mc.p_category_ge3*b.occupants*b.vulnerability,
+      cat:a.category,beta:a.beta,s:a.s_near_mm};
+  }).sort((a,b)=>b.score-a.score);
+  let html="<tr><th>#</th><th>Building</th><th>P(mod+)</th><th>Occupants</th>"+
+    "<th>Score</th><th>Category</th><th>β</th></tr>";
+  rows.forEach((r,i)=>{
+    html+="<tr><td>"+(i+1)+"</td><td>"+r.id+"</td><td>"+pct(r.p)+"</td><td>"+r.occ+
+      "</td><td>"+r.score.toFixed(1)+"</td><td>"+r.cat+" "+CATEGORY_NAMES[r.cat]+
+      "</td><td>"+fmtBeta(r.beta)+"</td></tr>";
+  });
+  document.getElementById("portfolioTable").innerHTML=html;
+}
+
+let timer=null;
+function update(){
+  const p=readInputs();
+  if(FIELDS.some(f=>NUMERIC.has(f)&&!isFinite(p[f])))return;
+  p.excavation_depth=Math.max(0.5,p.excavation_depth);
+  p.distance=Math.max(0,p.distance);
+  p.building_length=Math.max(1,p.building_length);
+  p.storeys=Math.max(1,p.storeys);
+  p.drawdown_wall=Math.max(0,p.drawdown_wall);
+  p.layer_thickness=Math.max(0.1,p.layer_thickness);
+  p.mv=Math.max(0,p.mv);
+  p.condition_factor=Math.min(2,Math.max(0.5,p.condition_factor));
+  const a=assess(p);
+  const mc=monteCarlo(p,3000,42);
+  renderKpis(p,a,mc);
+  renderScene(p,a);
+  renderTrough(p,a);
+  renderMc(mc);
+  renderMitigations(p);
+  renderSensitivity(p);
+}
+function schedule(){clearTimeout(timer);timer=setTimeout(update,220);}
+
+setInputs(PRESETS.dhaka);
+FIELDS.forEach(f=>document.getElementById(f).addEventListener("input",()=>{
+  document.querySelectorAll("#presets button").forEach(b=>b.classList.remove("active"));
+  schedule();
+}));
+document.querySelectorAll("#presets button").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll("#presets button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    setInputs(PRESETS[btn.dataset.preset]);
+    update();
+  });
+});
+update();
+renderPortfolio();
+</script>
+</body>
+</html>
